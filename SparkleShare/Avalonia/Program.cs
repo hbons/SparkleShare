@@ -16,6 +16,7 @@
 
 using System;
 using Avalonia;
+using Avalonia.Labs.Notifications;
 using Avalonia.ReactiveUI;
 using Avalonia.Platform; 
 
@@ -43,6 +44,10 @@ namespace SparkleShare
                 .With(new MacOSPlatformOptions
                 {
                     ShowInDock = false
+                })
+                .WithAppNotifications(new AppNotificationOptions
+                {
+                    AppName = "SparkleShare"
                 })
                 .WithInterFont()
                 .LogToTrace()

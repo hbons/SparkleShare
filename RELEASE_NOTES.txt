@@ -1,4 +1,12 @@
-3.39.0
+4.00.1 (--- -- Sep, 2026):
+    - Minor bug fixes in eventlog
+    - Minor bug fixes in BalloonTips
+
+4.00.0 (Sat 29 Aug, 2026):
+    - ported codebase to net 9.0
+    - added platform independant Avalonia UI
+
+3.39.0 (Mon 27 Apr, 2026):
     - ported codebase to net 8.0
     - chanded hbons repo links to uenz repo links
 

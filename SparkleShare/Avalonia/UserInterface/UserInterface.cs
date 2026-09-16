@@ -45,8 +45,8 @@ namespace SparkleShare.UserInterface
                 Setup      = new Setup();
                 EventLog   = new EventLog();
                 About      = new About();
-                Bubbles    = new Bubbles();
                 StatusIcon = new StatusIcon();
+                Bubbles    = new Bubbles(StatusIcon);
                 Note       = new Note();
 
                 Logger.LogInfo("UserInterface", "Calling Controller.UIHasLoaded()...");

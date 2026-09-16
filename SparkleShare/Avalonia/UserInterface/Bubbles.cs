@@ -14,24 +14,16 @@
 //   You should have received a copy of the GNU General Public License
 //   along with this program. If not, see <http://www.gnu.org/licenses/>.
 
-using Avalonia.Controls;
-using Avalonia.Threading;
-
 namespace SparkleShare.UserInterface
 {
     public class Bubbles : IBubbles
     {
         public BubblesController Controller { get; } = new BubblesController();
 
-        public Bubbles()
+        public Bubbles(IStatusIcon status_icon)
         {
-            // BubblesController uses ShowBubbleEvent, not ShowWindowEvent
-            // Notifications are shown via the StatusIcon (TrayIcon) balloon tips
-            Controller.ShowBubbleEvent += delegate (string title, string subtext, string image_path)
-            {
-                // Show notification via tray icon if available
-                (SparkleShare.UI?.StatusIcon as StatusIcon)?.ShowBalloon(title, subtext);
-            };
+            Controller.ShowBubbleEvent += (title, subtext, image_path) =>
+                status_icon.ShowBalloon(title, subtext, image_path);
         }
     }
 }

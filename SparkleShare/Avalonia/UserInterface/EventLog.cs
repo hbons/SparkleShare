@@ -36,7 +36,10 @@ namespace SparkleShare.UserInterface
         private ScrollViewer _scrollViewer = null!;
         private StackPanel _entriesPanel  = null!;
         private Panel      _spinnerPanel  = null!;
-        private TextBlock  _spinnerLabel  = null!;
+        private Image      _spinnerImage  = null!;
+        private Bitmap?     _spinnerSheet;
+        private DispatcherTimer? _spinnerTimer;
+        private int          _spinnerFrame;
 
         public EventLog()
         {
@@ -108,15 +111,20 @@ namespace SparkleShare.UserInterface
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment   = VerticalAlignment.Stretch
             };
-            _spinnerLabel = new TextBlock
+            _spinnerSheet = UserInterfaceHelpers.GetImageSource("process-working");
+            _spinnerImage = new Image
             {
-                Text = "Loading…",
-                FontSize = 16,
-                Opacity  = 0.5,
+                Width = 44,
+                Height = 44,
+                Stretch = Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment   = VerticalAlignment.Center
             };
-            _spinnerPanel.Children.Add(_spinnerLabel);
+            _spinnerPanel.Children.Add(_spinnerImage);
+            UpdateSpinnerFrame();
+            _spinnerTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
+            _spinnerTimer.Tick += (_, _) => UpdateSpinnerFrame();
+            _spinnerTimer.Start();
 
             // Entries list
             _entriesPanel = new StackPanel { Margin = new Thickness(12), Spacing = 8 };
@@ -186,7 +194,22 @@ namespace SparkleShare.UserInterface
         protected override void OnClosing(WindowClosingEventArgs e)
         {
             e.Cancel = true;
+            _spinnerTimer?.Stop();
             Controller.WindowClosed();
+        }
+
+        private void UpdateSpinnerFrame()
+        {
+            if (_spinnerSheet == null) return;
+
+            int frame_width = 22;
+            int frame_height = 22;
+            int column = _spinnerFrame % 8;
+            int row = _spinnerFrame / 8;
+            _spinnerImage.Source = new CroppedBitmap(
+                _spinnerSheet,
+                new PixelRect(column * frame_width, row * frame_height, frame_width, frame_height));
+            _spinnerFrame = (_spinnerFrame + 1) % 32;
         }
 
         private void UpdateChooser(string[] folders)
@@ -230,7 +253,6 @@ namespace SparkleShare.UserInterface
         private void RenderHtmlAsNative(string html)
         {
             _entriesPanel.Children.Clear();
-            WriteOutImages();
 
             // Extract day-entry blocks from the HTML
             // The HTML structure is: <div class="day-entry">...</div> blocks
@@ -344,7 +366,8 @@ namespace SparkleShare.UserInterface
         private void RenderEventEntry(string entry_block)
         {
             // Extract user name: <div class='event-user-name'>
-            string user_name = StripTags(ExtractDivContent(entry_block, "event-user-name"));
+            string user_name = System.Text.RegularExpressions.Regex.Replace(
+                StripTags(ExtractDivContent(entry_block, "event-user-name")), "\\s+", " ").Trim();
 
             // Extract event content: <!-- $event-entry-content --> is replaced with <dl>...</dl>
             string content_raw = ExtractDlContent(entry_block);
@@ -376,6 +399,10 @@ namespace SparkleShare.UserInterface
                 Margin = new Thickness(0, 2, 4, 0)
             };
 
+            var default_avatar = UserInterfaceHelpers.GetImageSource("user-icon-default");
+            if (default_avatar != null)
+                avatar_border.Background = new ImageBrush(default_avatar) { Stretch = Stretch.UniformToFill };
+
             // Try to load avatar image
             if (!string.IsNullOrEmpty(avatar_url))
             {
@@ -404,6 +431,7 @@ namespace SparkleShare.UserInterface
                     Text       = user_name,
                     FontWeight = FontWeight.Bold,
                     FontSize   = 13,
+                    TextWrapping = TextWrapping.NoWrap,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 });
             }
@@ -492,31 +520,6 @@ namespace SparkleShare.UserInterface
 
             entry_border.Child = entry;
             _entriesPanel.Children.Add(entry_border);
-        }
-
-        private void WriteOutImages()
-        {
-            string tmp_path     = Sparkles.Configuration.DefaultConfiguration.TmpPath;
-            string pixmaps_path = Path.Combine(tmp_path, "Images");
-
-            if (!Directory.Exists(pixmaps_path))
-            {
-                Directory.CreateDirectory(pixmaps_path);
-                File.SetAttributes(tmp_path, File.GetAttributes(tmp_path) | FileAttributes.Hidden);
-            }
-
-            string[] actions = { "added", "deleted", "edited", "moved" };
-            foreach (string action in actions)
-            {
-                string file_path = Path.Combine(pixmaps_path, $"document-{action}-12.png");
-                if (File.Exists(file_path)) continue;
-
-                var bmp = UserInterfaceHelpers.GetImageSource($"document-{action}-12");
-                if (bmp == null) continue;
-
-                using var stream = new FileStream(file_path, FileMode.Create);
-                bmp.Save(stream);
-            }
         }
 
         private void ShowSpinner()  { _spinnerPanel.IsVisible = true;  _scrollViewer.IsVisible = false; }
