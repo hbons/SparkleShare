@@ -307,6 +307,10 @@ namespace SparkleShare {
         public void ShowAboutWindow ()
         {
             ShowAboutWindowEvent ();
+                SparkleShare.UI.Bubbles.Controller.ShowBubble ("Where's your SparkleShare folder?",
+                                                          "Did you put it on a detached drive?", string.Empty);
+
+
         }
 
 

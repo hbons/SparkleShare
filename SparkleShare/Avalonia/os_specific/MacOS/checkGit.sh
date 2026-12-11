@@ -16,9 +16,9 @@ export projectFolder=$(abspath ${projectFolder})
 
 echo "checkGit RuntimeIdentifier: ${runtimeidentifier}"
 if [[ $runtimeidentifier == "arm64" ]]; then
-    LINE=$(cat ${projectFolder}/git.osx-arm64.download)
+    LINE=$(tr -d '\r' < "${projectFolder}/git.osx-arm64.download")
 else
-    LINE=$(cat ${projectFolder}/git.osx-x64.download)
+    LINE=$(tr -d '\r' < "${projectFolder}/git.osx-x64.download")
 fi
 
 TMP=()

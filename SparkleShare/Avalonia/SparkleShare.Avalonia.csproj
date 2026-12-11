@@ -27,6 +27,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.0" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.0" />
     <PackageReference Include="Avalonia.ReactiveUI" Version="11.2.0" />
+    <PackageReference Include="NativeNotification" Version="1.0.5" />
     <PackageReference Include="System.Configuration.ConfigurationManager" Version="9.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="9.0.0" />
   </ItemGroup>
@@ -226,10 +227,8 @@
   <GitFiles Include="bin\Release\net9.0\git_scm\**\*" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
 </ItemGroup>
 
-<Target Name="CopyGitFiles" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('Windows'))" >
-  <Copy
-      SourceFiles="@(GitFiles)"
-      DestinationFiles="@(GitFiles->'$(PublishDir)\git_scm\%(RecursiveDir)%(Filename)%(Extension)')" />
+<Target Name="CopyGitFiles" AfterTargets="Publish" Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+  <Copy SourceFiles="@(GitFiles)" DestinationFiles="@(GitFiles->'$(PublishDir)\git_scm\%(RecursiveDir)%(Filename)%(Extension)')" />
 </Target>  
 <Target Name="PostBuildWindows" AfterTargets="PostBuildEvent" Condition="$([MSBuild]::IsOSPlatform('Windows'))">
   <Message Text="Running on Windows" Importance="High" />

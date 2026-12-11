@@ -18,7 +18,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Avalonia.Controls;
-using Avalonia.Labs.Notifications;
+using NativeNotification;
+using NativeNotification.Interface;
 using Avalonia.Threading;
 using Sparkles;
 
@@ -77,6 +78,25 @@ namespace SparkleShare.UserInterface
 
         public void ShowBalloon(string title, string subtext, string image_path)
         {
+            var manager = ManagerFactory.GetNotificationManager(new NativeNotificationOption
+            {
+                AppName = "SparkleShare"
+            });
+
+            var n = manager.Create();
+            n.Title = title;
+            n.Message = subtext;
+            if (!string.IsNullOrEmpty(image_path))
+            {
+                n.Image = new Uri(image_path, UriKind.Absolute);
+            }
+
+            n.Show(new NotificationDeliverOption
+            {
+                Duration = TimeSpan.FromSeconds(5)
+            });
+/*
+
             //TODO: at the moment NativeNotificationManager does not support images
             Dispatcher.UIThread.Post(() =>
             {
@@ -100,7 +120,7 @@ namespace SparkleShare.UserInterface
                 {
                     Logger.LogInfo("StatusIcon", $"Failed to show notification: {title}", ex);
                 }
-            });
+            });*/
         }
 
 
