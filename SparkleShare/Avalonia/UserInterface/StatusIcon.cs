@@ -163,10 +163,14 @@ namespace SparkleShare.UserInterface
                 menu = new NativeMenu();
                 
                 trayIcon.Menu = menu;
-                trayIcon.IsVisible = true;
-                
+                MacOSProperties.SetIsTemplateIcon(trayIcon, true);
                 UpdateIcon(IconState.Idle);
                 UpdateMenu();
+
+                var application = Avalonia.Application.Current
+                    ?? throw new InvalidOperationException("Avalonia application is not initialized");
+                TrayIcon.SetIcons(application, new TrayIcons { trayIcon });
+                trayIcon.IsVisible = true;
                 
                 Logger.LogInfo("StatusIcon", "TrayIcon created successfully");
             }
@@ -304,7 +308,7 @@ namespace SparkleShare.UserInterface
             var notify_item = new NativeMenuItem
             {
                 Header = GetNotificationMenuText(),
-                ToggleType = NativeMenuItemToggleType.CheckBox
+                ToggleType = MenuItemToggleType.CheckBox
             };
             
             // Set initial checked state

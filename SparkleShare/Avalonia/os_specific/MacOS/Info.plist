@@ -9,9 +9,9 @@
     <key>CFBundleName</key>
     <string>SparkleShare</string>
     <key>CFBundleShortVersionString</key>
-    <string> 4.0.0 </string>
+    <string>4.0.1</string>
     <key>CFBundleVersion</key>
-    <string> 4.0.0 </string>
+    <string>4.0.1</string>
 	<key>CFBundleExecutable</key>
 	<string>SparkleShare.Avalonia</string>
     <key>LSApplicationCategoryType</key>

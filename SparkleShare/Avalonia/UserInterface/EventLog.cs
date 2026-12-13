@@ -36,10 +36,7 @@ namespace SparkleShare.UserInterface
         private ScrollViewer _scrollViewer = null!;
         private StackPanel _entriesPanel  = null!;
         private Panel      _spinnerPanel  = null!;
-        private Image      _spinnerImage  = null!;
-        private Bitmap?     _spinnerSheet;
-        private DispatcherTimer? _spinnerTimer;
-        private int          _spinnerFrame;
+        private Spinner    _spinner       = null!;
 
         public EventLog()
         {
@@ -56,12 +53,14 @@ namespace SparkleShare.UserInterface
             BindController();
         }
 
+        // ?? Layout ????????????????????????????????????????????????????????????
         private void BuildUI()
         {
             var root = new Grid();
             root.RowDefinitions.Add(new RowDefinition(new GridLength(36)));
             root.RowDefinitions.Add(new RowDefinition(new GridLength(1, GridUnitType.Star)));
 
+            // ?? Top bar ??
             var top_bar = new Border
             {
                 Background      = new SolidColorBrush(Color.FromRgb(240, 240, 240)),
@@ -102,6 +101,7 @@ namespace SparkleShare.UserInterface
             Grid.SetRow(top_bar, 0);
             root.Children.Add(top_bar);
 
+            // ?? Content area: spinner OR entries ??
             var content = new Grid();
 
             // Spinner (shown while loading)
@@ -111,20 +111,12 @@ namespace SparkleShare.UserInterface
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 VerticalAlignment   = VerticalAlignment.Stretch
             };
-            _spinnerSheet = UserInterfaceHelpers.GetImageSource("process-working");
-            _spinnerImage = new Image
+            _spinner = new Spinner(22)
             {
-                Width = 44,
-                Height = 44,
-                Stretch = Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment   = VerticalAlignment.Center
             };
-            _spinnerPanel.Children.Add(_spinnerImage);
-            UpdateSpinnerFrame();
-            _spinnerTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(80) };
-            _spinnerTimer.Tick += (_, _) => UpdateSpinnerFrame();
-            _spinnerTimer.Start();
+            _spinnerPanel.Children.Add(_spinner);
 
             // Entries list
             _entriesPanel = new StackPanel { Margin = new Thickness(12), Spacing = 8 };
@@ -143,6 +135,7 @@ namespace SparkleShare.UserInterface
             Content = root;
         }
 
+        // ?? Controller binding ????????????????????????????????????????????????
         private void BindController()
         {
             Controller.ShowWindowEvent += () => Dispatcher.UIThread.Post(() => { Show(); Activate(); });
@@ -194,24 +187,10 @@ namespace SparkleShare.UserInterface
         protected override void OnClosing(WindowClosingEventArgs e)
         {
             e.Cancel = true;
-            _spinnerTimer?.Stop();
             Controller.WindowClosed();
         }
 
-        private void UpdateSpinnerFrame()
-        {
-            if (_spinnerSheet == null) return;
-
-            int frame_width = 22;
-            int frame_height = 22;
-            int column = _spinnerFrame % 8;
-            int row = _spinnerFrame / 8;
-            _spinnerImage.Source = new CroppedBitmap(
-                _spinnerSheet,
-                new PixelRect(column * frame_width, row * frame_height, frame_width, frame_height));
-            _spinnerFrame = (_spinnerFrame + 1) % 32;
-        }
-
+        // ?? Chooser ???????????????????????????????????????????????????????????
         private void UpdateChooser(string[] folders)
         {
             _comboBox.SelectionChanged -= OnChooserChanged;
@@ -248,11 +227,13 @@ namespace SparkleShare.UserInterface
                 : (_comboBox.Items[idx] as ComboBoxItem)?.Content?.ToString() ?? null;
         }
 
+        // ?? Native HTML renderer ??????????????????????????????????????????????
         // Parses the HTML that SparkleShare generates and renders it as
         // native Avalonia controls (no WebView dependency needed).
         private void RenderHtmlAsNative(string html)
         {
             _entriesPanel.Children.Clear();
+            WriteOutImages();
 
             // Extract day-entry blocks from the HTML
             // The HTML structure is: <div class="day-entry">...</div> blocks
@@ -313,7 +294,7 @@ namespace SparkleShare.UserInterface
 
         private void RenderDayEntry(string block)
         {
-            // Day header: <div class='day-entry-header'>...</div>
+            // Day header
             string day_text = ExtractDivContent(block, "day-entry-header");
             if (!string.IsNullOrWhiteSpace(day_text))
             {
@@ -334,7 +315,7 @@ namespace SparkleShare.UserInterface
                 _entriesPanel.Children.Add(day_header);
             }
 
-            // Event entries: <div class='event-entry'>...</div>
+            // Event entries within the day block
             int pos = 0;
             while (true)
             {
@@ -365,9 +346,8 @@ namespace SparkleShare.UserInterface
 
         private void RenderEventEntry(string entry_block)
         {
-            // Extract user name: <div class='event-user-name'>
-            string user_name = System.Text.RegularExpressions.Regex.Replace(
-                StripTags(ExtractDivContent(entry_block, "event-user-name")), "\\s+", " ").Trim();
+            // Extract user, action, file info from the <tr> block
+            string user_name = StripTags(ExtractDivContent(entry_block, "event-user-name"));
 
             // Extract event content: <!-- $event-entry-content --> is replaced with <dl>...</dl>
             string content_raw = ExtractDlContent(entry_block);
@@ -389,7 +369,7 @@ namespace SparkleShare.UserInterface
             entry.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(36)));
             entry.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(1, GridUnitType.Star)));
 
-            // Avatar
+            // Avatar placeholder
             var avatar_border = new Border
             {
                 Width = 28, Height = 28,
@@ -399,11 +379,7 @@ namespace SparkleShare.UserInterface
                 Margin = new Thickness(0, 2, 4, 0)
             };
 
-            var default_avatar = UserInterfaceHelpers.GetImageSource("user-icon-default");
-            if (default_avatar != null)
-                avatar_border.Background = new ImageBrush(default_avatar) { Stretch = Stretch.UniformToFill };
-
-            // Try to load avatar image
+            // User name
             if (!string.IsNullOrEmpty(avatar_url))
             {
                 try
@@ -421,7 +397,7 @@ namespace SparkleShare.UserInterface
             Grid.SetColumn(avatar_border, 0);
             entry.Children.Add(avatar_border);
 
-            // Right side: user + content
+            // Action / file
             var right = new StackPanel { Spacing = 2 };
 
             if (!string.IsNullOrWhiteSpace(user_name))
@@ -431,12 +407,11 @@ namespace SparkleShare.UserInterface
                     Text       = user_name,
                     FontWeight = FontWeight.Bold,
                     FontSize   = 13,
-                    TextWrapping = TextWrapping.NoWrap,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 });
             }
 
-            // Parse <dd> entries for file changes
+            // Time
             int dd_pos = 0;
             while (true)
             {
@@ -454,54 +429,24 @@ namespace SparkleShare.UserInterface
                     // Remove the ? symbol (&#x25BE;) that comes from the HTML time link
                     dd_text = dd_text.Replace("\u25BE", "").Trim();
 
-                    // Use small PNG icons (same names as Windows version) when available
+                    // Pick icon based on change type using Unicode escape sequences
+                    // \u2795 = ?  \u2796 = ?  \u270F = ?  \u27A1 = ?  \u2022 = �
+                    string icon = css_class switch
+                    {
+                        "added"   => "\u2795",  // ?
+                        "deleted" => "\u2796",  // ?
+                        "edited"  => "\u270F",  // ?
+                        "moved"   => "\u27A1",  // ?
+                        _         => "\u2022"   // �
+                    };
+
                     var file_row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 4 };
-
-                    // Map css class to expected icon name (added/deleted/edited/moved)
-                    string? iconName = null;
-                    if (!string.IsNullOrWhiteSpace(css_class))
+                    file_row.Children.Add(new TextBlock
                     {
-                        switch (css_class)
-                        {
-                            case "added":   iconName = "document-added-12"; break;
-                            case "deleted": iconName = "document-deleted-12"; break;
-                            case "edited":  iconName = "document-edited-12"; break;
-                            case "moved":   iconName = "document-moved-12"; break;
-                        }
-                    }
-
-                    if (!string.IsNullOrEmpty(iconName))
-                    {
-                        try
-                        {
-                            var iconBmp = UserInterfaceHelpers.GetImageSource(iconName);
-                            if (iconBmp != null)
-                            {
-                                file_row.Children.Add(new Avalonia.Controls.Image
-                                {
-                                    Source = iconBmp,
-                                    Width  = 16,
-                                    Height = 16,
-                                    Opacity = 0.6,
-                                    VerticalAlignment = VerticalAlignment.Center
-                                });
-                            }
-                            else
-                            {
-                                // fallback to small bullet
-                                file_row.Children.Add(new TextBlock { Text = "\u2022", Opacity = 0.6, Width = 16 });
-                            }
-                        }
-                        catch
-                        {
-                            file_row.Children.Add(new TextBlock { Text = "\u2022", Opacity = 0.6, Width = 16 });
-                        }
-                    }
-                    else
-                    {
-                        file_row.Children.Add(new TextBlock { Text = "\u2022", Opacity = 0.6, Width = 16 });
-                    }
-
+                        Text    = icon,
+                        Opacity = 0.6,
+                        Width   = 16
+                    });
                     file_row.Children.Add(new TextBlock
                     {
                         Text         = dd_text,
@@ -509,7 +454,6 @@ namespace SparkleShare.UserInterface
                         Opacity      = 0.75,
                         TextTrimming = TextTrimming.CharacterEllipsis
                     });
-
                     right.Children.Add(file_row);
                 }
                 dd_pos = dd_end + 5;
@@ -522,8 +466,35 @@ namespace SparkleShare.UserInterface
             _entriesPanel.Children.Add(entry_border);
         }
 
-        private void ShowSpinner()  { _spinnerPanel.IsVisible = true;  _scrollViewer.IsVisible = false; }
-        private void ShowContent()  { _spinnerPanel.IsVisible = false; _scrollViewer.IsVisible = true;  }
+        // ?? Image export (same as Windows version) ???????????????????????????
+        private void WriteOutImages()
+        {
+            string tmp_path     = Sparkles.Configuration.DefaultConfiguration.TmpPath;
+            string pixmaps_path = Path.Combine(tmp_path, "Images");
+
+            if (!Directory.Exists(pixmaps_path))
+            {
+                Directory.CreateDirectory(pixmaps_path);
+                File.SetAttributes(tmp_path, File.GetAttributes(tmp_path) | FileAttributes.Hidden);
+            }
+
+            string[] actions = { "added", "deleted", "edited", "moved" };
+            foreach (string action in actions)
+            {
+                string file_path = Path.Combine(pixmaps_path, $"document-{action}-12.png");
+                if (File.Exists(file_path)) continue;
+
+                var bmp = UserInterfaceHelpers.GetImageSource($"document-{action}-12");
+                if (bmp == null) continue;
+
+                using var stream = new FileStream(file_path, FileMode.Create);
+                bmp.Save(stream);
+            }
+        }
+
+        // ?? Helpers ???????????????????????????????????????????????????????????
+        private void ShowSpinner()  { _spinnerPanel.IsVisible = true;  _scrollViewer.IsVisible = false; _spinner?.Start(); }
+        private void ShowContent()  { _spinner?.Stop(); _spinnerPanel.IsVisible = false; _scrollViewer.IsVisible = true;  }
 
         // Extract content of first <div class='cssClass'>...</div>
         private static string ExtractDivContent(string html, string css_class)

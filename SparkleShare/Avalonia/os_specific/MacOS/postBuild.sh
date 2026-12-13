@@ -4,7 +4,7 @@ echo "Shell:"
 ps -o comm= -p "$PPID"
 printf '%s\n' "$@"
 # Expect path to app bundle argument
-export bundle="${1:-../../bin/Release/net9.0/osx-x64/publish/SparkleShare.Avalonia.dll}"
+export bundle="${1:-../../bin/Release/net9.0/osx-arm64/publish/SparkleShare.Avalonia.dll}"
 export runtimeidentifier="${2:-x64}"
 export projectFolder=$(cd "$(dirname "$0")" && pwd)
 

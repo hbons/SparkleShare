@@ -1,4 +1,4 @@
 <!-- This file is expected to be included by another WiX file -->
 <Include>
-<?define ProductVersion="4.0.0"?>
+<?define ProductVersion="4.0.1"?>
 </Include>

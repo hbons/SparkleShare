@@ -94,7 +94,7 @@ namespace SparkleShare.UserInterface
             // Note input
             _noteBox = new TextBox
             {
-                Watermark    = "Type your note here…",
+                PlaceholderText = "Type your note here…",
                 TextWrapping = TextWrapping.Wrap,
                 AcceptsReturn = true,
                 Margin       = new Thickness(0, 0, 0, 8)
